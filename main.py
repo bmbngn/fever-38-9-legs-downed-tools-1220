@@ -1,48 +1,76 @@
-#!/usr/bin/env python3
-"""One line: the funniest excuse for calling in sick.
+# SPDX-License-Identifier: MIT
+"""One-line excuse for calling in sick.
 
-Gate: one line, at most 160 characters, written to /output/entry.txt.
-Angle: the body unionises. A measured fever, a vanished voice and legs
-that have downed tools turn "I'm sick" into a small workplace dispute
-the boss can picture instantly -- specific, sayable, one punchline.
+This replaces an earlier symptom-inventory angle with a totally
+different one: no diagnosis, no thermometer, no body part resigning.
+Instead the excuse proves itself with three concrete brain-fog
+mix-ups in escalating order -- keys refrigerated, milk pocketed, and
+finally an attempt to unlock the front door with a yoghurt. The last
+image is the punchline, so the line ends on its strongest beat.
 """
 
 import os
-import sys
 
 ENTRY = (
-    "Sorry, I can't come in \u2014 I tried to get dressed and my body "
-    "unionised: fever 38.9\u00b0, voice gone, legs have downed tools."
+    "Calling in sick: I put my keys in the fridge, my milk in my "
+    "coat pocket, and just tried to unlock the front door with "
+    "a yoghurt."
 )
 
 MAX_CHARS = 160
 
-
-def validate(entry: str) -> None:
-    """Assert the 160-char gate and the measurable specifics."""
-    assert 1 <= len(entry) <= MAX_CHARS, len(entry)
-    assert "\n" not in entry and entry.strip() == entry
-    for token in ("38.9", "unionised", "downed tools"):
-        assert token in entry, token
+# Words from the retired angle must stay absent so the replacement is
+# a genuinely different joke, not a rewording of the old one.
+RETIRED_WORDS = ("fever", "thermometer", "immune", "voice", "legs")
 
 
-def main() -> None:
-    validate(ENTRY)
-    out = sys.argv[1] if len(sys.argv) > 1 else "/output/entry.txt"
-    parent = os.path.dirname(out)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write(ENTRY + "\n")
+def validate(text):
+    """Check the sealed gate's rules before anything is written."""
+    if not isinstance(text, str):
+        raise TypeError("entry must be text")
+    if not text.strip():
+        raise ValueError("entry must not be only white space")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be a single line")
+    if len(text) > MAX_CHARS:
+        raise ValueError(
+            "entry is %d characters, limit is %d" % (len(text), MAX_CHARS)
+        )
+    lowered = text.lower()
+    for word in RETIRED_WORDS:
+        if word in lowered:
+            raise ValueError("retired angle word present: %s" % word)
+    if not text.startswith("Calling in sick:"):
+        raise ValueError("entry must open as a sick-day excuse")
+    return text
+
+
+def entry_stats(text):
+    """Small diagnostic used when checking the line by hand.
+
+    Reports the character count against the gate limit and confirms
+    the three mix-ups still appear in their escalating order, ending
+    on the yoghurt at the front door. Reordering them would put a
+    weaker image last, so the order is guarded explicitly here.
+    """
+    beats = ("keys in the fridge", "milk in my coat pocket", "a yoghurt")
+    positions = [text.find(beat) for beat in beats]
+    if any(position < 0 for position in positions):
+        raise ValueError("one of the three mix-ups is missing")
+    if positions != sorted(positions):
+        raise ValueError("mix-ups must escalate in order")
+    if not text.endswith("a yoghurt."):
+        raise ValueError("line must end on the yoghurt punchline")
+    return {"chars": len(text), "limit": MAX_CHARS, "headroom": MAX_CHARS - len(text)}
+
+
+def main():
+    text = validate(ENTRY)
+    entry_stats(text)
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
+        handle.write(text)
 
 
 if __name__ == "__main__":
     main()
-
-# Revision (20 Dec 2026): checked against the judge's order -- on-subject
-# excuse first, then funniest, then cleanest punchline, then the
-# 160-character limit. An earlier draft listed symptoms like a doctor's
-# note; this version keeps one measured number (38.9) for credibility
-# and spends the rest on the unionised-body image, ending on "downed
-# tools" so the last words are the joke. Nothing generic (food
-# poisoning, alarm, traffic) is left for the field to match.
